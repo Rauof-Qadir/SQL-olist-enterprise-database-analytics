@@ -38,6 +38,7 @@ Built with **PostgreSQL, SQL, Python, and pandas**, it covers the complete datab
 
 The goal is to demonstrate how raw operational data can be transformed into reliable, structured, and decision-supporting business information.
 
+
 ## 📊 Project at a Glance
 
 | Project Metric | Result |
@@ -402,6 +403,22 @@ The project documentation contains the data dictionary, ERD, quality audits, and
 - [x] Query performance analysis and optimization
 - [x] Technical documentation
 - [x] GitHub repository publication
+
+
+
+
+## 1. Production Database Tables
+![1](docs/screenshots/database/tables.png)
+
+## 2. Database Entity Relationship Diagram
+![2](docs/screenshots/database/erd.png)
+
+## 3. Foreign Key Integrity Audit
+![3](docs/screenshots/data_quality/foreign_key_audit.png)
+
+## 4. Executive Business Analytics
+![4](docs/screenshots/analytics/business_analytics.png)
+
 
 ## 👨‍💻 Author
 
