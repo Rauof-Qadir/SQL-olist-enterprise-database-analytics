@@ -1,0 +1,40 @@
+
+# Raw datasets - do not upload large source CSVs
+data/raw/*.csv
+
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Environment secrets
+.env
+.env.*
+!.env.example
+
+# Temporary and log files
+*.log
+*.tmp
+*.bak
+
+# Database backups and dumps
+*.dump
+*.backup
+*.sql.gz
+
+# Operating system files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# IDE and editor settings
+.vscode/
+.idea/
+
+# Jupyter checkpoints
+.ipynb_checkpoints/
