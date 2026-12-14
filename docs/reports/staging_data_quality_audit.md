@@ -1,15 +1,41 @@
-# Staging Data Quality Audit
+# 🔍 Staging Data Quality Audit
 
-## Project
-**Enterprise E-Commerce Database & Business Analytics**
+<p align="center">
+  <strong>Enterprise E-Commerce Database & Business Analytics</strong>
+</p>
 
-Dataset: Olist Brazilian E-Commerce Public Dataset
+<p align="center">
+  <img src="https://img.shields.io/badge/Audit-Staging_Data_Quality-4169E1?style=for-the-badge" />
+  <img src="https://img.shields.io/badge/Datasets-9-blue?style=flat-square" />
+  <img src="https://img.shields.io/badge/Records_Validated-1.55M%2B-purple?style=flat-square" />
+  <img src="https://img.shields.io/badge/Validation-Completed-success?style=flat-square" />
+</p>
 
-## 1. Staging Load Validation
+---
 
-All 9 source CSV datasets were successfully imported into PostgreSQL staging tables.
+## 📌 1. Audit Overview
 
-| Dataset | Rows Loaded |
+This report documents the data quality validation performed on the PostgreSQL staging layer before production database loading.
+
+The audit evaluates:
+
+- Source dataset ingestion completeness.
+- Mandatory key availability.
+- Duplicate key behavior.
+- Numeric data format validity.
+- Timestamp format validity.
+- Date consistency across order lifecycle events.
+- Data preservation and treatment decisions.
+
+**Dataset:** Brazilian E-Commerce Public Dataset by Olist
+**Database:** `olist_enterprise_analytics`
+**Validation Layer:** PostgreSQL staging schema
+
+## 📊 2. Staging Load Validation
+
+All nine source CSV datasets were successfully imported into their corresponding PostgreSQL staging tables.
+
+| Source Dataset | Rows Loaded |
 |---|---:|
 | Customers | 99,441 |
 | Geolocation | 1,000,163 |
@@ -22,35 +48,91 @@ All 9 source CSV datasets were successfully imported into PostgreSQL staging tab
 | Category Translation | 71 |
 | **Total** | **1,550,922** |
 
-## 2. Mandatory Key Validation
+<details>
+<summary><strong>📈 Staging Load Summary</strong></summary>
 
-All 9 staging tables passed mandatory-key completeness checks. No missing or blank mandatory keys were detected.
+- Source datasets imported: **9**
+- Total records loaded: **1,550,922**
+- Staging tables use text-based raw columns to support controlled validation and transformation.
+- Source records were retained for downstream processing.
 
-## 3. Duplicate Key Validation
+</details>
+
+## 🔑 3. Mandatory Key Validation
+
+<kbd>VALIDATION PASSED</kbd>
+
+All nine staging tables passed mandatory-key completeness checks.
+
+**Result:**
+- No missing mandatory keys detected.
+- No blank mandatory keys detected.
+- Required source identifiers were available for downstream processing.
+
+## 🔁 4. Duplicate Key Validation
 
 Seven production key candidates passed duplicate checks.
 
-The reviews dataset contains 789 duplicate groups for the source `review_id` identifier. These records are preserved. The production reviews table uses a generated `review_record_id` as its primary key.
+The reviews dataset contains duplicate source identifiers:
 
-## 4. Numeric Validation
-
-All 16 tested numeric columns passed format validation with zero invalid numeric values.
-
-## 5. Timestamp Validation
-
-All 8 tested timestamp columns passed format validation.
-
-Missing timestamps in order records were preserved as legitimate nullable values:
-
-| Column | Missing Rows |
+| Review Identifier Audit | Result |
 |---|---:|
-| order_approved_at | 160 |
-| order_delivered_carrier_date | 1,783 |
-| order_delivered_customer_date | 2,965 |
+| Duplicate `review_id` groups | 789 |
+| Duplicate occurrences | 814 |
+| Production review primary key | `review_record_id` |
 
-## 6. Date Consistency Findings
+### Design Decision
 
-| Rule | Violations |
+The source `review_id` is not treated as a unique production primary key.
+
+Instead, the production reviews table uses a generated identity column:
+
+```sql
+review_record_id
+```
+
+This preserves all source review records without incorrectly discarding repeated identifiers.
+
+<kbd>DOCUMENTED EXCEPTION</kbd>
+
+## 🔢 5. Numeric Format Validation
+
+<kbd>VALIDATION PASSED</kbd>
+
+All 16 tested numeric columns passed format validation.
+
+| Validation Metric | Result |
+|---|---:|
+| Numeric columns tested | 16 |
+| Invalid numeric values | 0 |
+
+No invalid numeric formats were detected in the tested columns.
+
+## 🕒 6. Timestamp Format Validation
+
+<kbd>VALIDATION PASSED</kbd>
+
+All eight tested timestamp columns passed format validation.
+
+However, missing timestamps were identified in selected order lifecycle fields.
+
+| Timestamp Column | Missing Rows |
+|---|---:|
+| `order_approved_at` | 160 |
+| `order_delivered_carrier_date` | 1,783 |
+| `order_delivered_customer_date` | 2,965 |
+
+### Data Treatment
+
+These missing timestamps were preserved as SQL `NULL` values rather than replaced with fabricated dates.
+
+Missing values are not automatically treated as invalid records because some order statuses may legitimately lack particular lifecycle timestamps.
+
+## ⚠️ 7. Date Consistency Audit
+
+The order lifecycle timestamps were examined for chronological consistency.
+
+| Validation Rule | Violations |
 |---|---:|
 | Approval before purchase | 0 |
 | Carrier handoff before purchase | 166 |
@@ -58,21 +140,81 @@ Missing timestamps in order records were preserved as legitimate nullable values
 | Delivery before carrier handoff | 23 |
 | Review answered before creation | 0 |
 
-Total unique affected orders: **189**.
+<details>
+<summary><strong>🔎 Detailed anomaly interpretation</strong></summary>
 
-No overlap was detected between the two order-date anomaly groups.
+**Carrier handoff before purchase — 166 cases**
 
-## 7. Data Treatment Decisions
+The recorded carrier handoff timestamp precedes the purchase timestamp.
 
-- Original source records are preserved.
-- No suspicious order records were deleted.
-- Missing timestamps remain NULL.
-- Duplicate review source identifiers are retained.
-- Date anomalies will be represented through quality flags in analytical queries.
-- Root causes of timestamp anomalies remain unconfirmed.
+**Delivery before carrier handoff — 23 cases**
 
-## 8. Conclusion
+The recorded customer delivery timestamp precedes the carrier handoff timestamp.
 
-The staging layer passed mandatory-key, duplicate-key, numeric-format, and timestamp-format validation, with documented exceptions in review identifiers and order-date consistency.
+**Combined impact**
 
-The data is ready for controlled production loading, subject to the documented data-quality decisions and subsequent production validation.
+- Total unique affected orders: **189**
+- Overlap between the two order-date anomaly groups: **0**
+- Total violations across the two rules: **189**
+
+The underlying causes could not be confirmed from the available source data.
+
+</details>
+
+<kbd>ANOMALIES DOCUMENTED</kbd>
+
+## 🛡️ 8. Data Quality Treatment Decisions
+
+The audit follows a source-preserving data quality strategy.
+
+| Data Quality Issue | Treatment Decision |
+|---|---|
+| Missing mandatory keys | No missing or blank keys detected |
+| Duplicate review identifiers | Preserve all source records |
+| Missing timestamps | Retain as `NULL` |
+| Invalid numeric formats | None detected in tested columns |
+| Invalid timestamp formats | None detected in tested columns |
+| Chronological anomalies | Preserve and document |
+| Uncertain anomaly causes | Do not assume or fabricate explanations |
+
+### Key Design Principles
+
+1. Preserve original source records.
+2. Avoid deleting records solely because they contain anomalies.
+3. Use appropriate database constraints and surrogate identifiers.
+4. Keep missing values distinct from invalid values.
+5. Represent identified anomalies through quality flags in analytical workflows.
+6. Document unresolved issues transparently.
+
+## 📋 9. Final Audit Summary
+
+| Audit Area | Outcome |
+|---|---|
+| CSV staging ingestion | Completed |
+| Mandatory key validation | Passed |
+| Duplicate key validation | Passed with documented review exception |
+| Numeric format validation | Passed |
+| Timestamp format validation | Passed |
+| Missing timestamp investigation | Documented |
+| Date consistency validation | Anomalies documented |
+| Source record preservation | Maintained |
+
+## ✅ 10. Conclusion
+
+The PostgreSQL staging layer successfully loaded **1,550,922 records across nine source datasets**.
+
+Mandatory-key, numeric-format, and timestamp-format validations passed. Duplicate review identifiers and chronological timestamp anomalies were investigated and documented.
+
+No suspicious source records were silently deleted. Missing timestamps and unresolved anomalies were preserved according to the project's data quality strategy.
+
+**Final assessment:** The staging layer was suitable for controlled production loading, with the documented exceptions carried forward for production validation and analytical interpretation.
+
+---
+
+<p align="center">
+  <strong>Data Integrity • Source Preservation • Transparent Validation</strong>
+</p>
+
+<p align="center">
+  <sub>Enterprise E-Commerce Database & Business Analytics | PostgreSQL | SQL | Python</sub>
+</p>
