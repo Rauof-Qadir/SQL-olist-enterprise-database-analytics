@@ -1,16 +1,6 @@
 # 🔎 Reference Data Quality Audit
 
-<p align="center">
-  <strong>Reference Integrity • Data Completeness • Database Design Decisions</strong>
-</p>
 
-<p align="center">
-  ![Audit](https://img.shields.io/badge/Audit-Completed-success?style=for-the-badge)
-  ![Data Quality](https://img.shields.io/badge/Data_Quality-Reference_Audit-blue?style=for-the-badge)
-  ![PostgreSQL](https://img.shields.io/badge/Database-PostgreSQL-4169E1?style=for-the-badge&logo=postgresql&logoColor=white)
-</p>
-
----
 
 ## 📌 1. Audit Overview
 
